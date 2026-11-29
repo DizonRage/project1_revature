@@ -1,39 +1,58 @@
 package org.example.entity;
 
-public class Transaction {
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import org.hibernate.annotations.CreationTimestamp;
 
-    private int transactionId;
-    private int accountId;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
+@Entity
+@Table(name = "transactions")
+public class Transaction {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Integer transactionId;
+    private Integer accountId;
     private String transactionType;
-    private double amount;
+    @Column(precision = 15, scale = 2)
+    private BigDecimal amount;
+    @CreationTimestamp
+    @Column(updatable = false, nullable = false)
+    private LocalDateTime createdAt;
 
     public Transaction() {
     }
 
-    public Transaction(int transactionId, int accountId, String transaction_type, double amount) {
+    public Transaction(Integer transactionId, Integer accountId, String transactionType, BigDecimal amount) {
         this.transactionId = transactionId;
         this.accountId = accountId;
-        this.transactionType = transaction_type;
+        this.transactionType = transactionType;
         this.amount = amount;
     }
 
-    public Transaction(int accountId, double amount) {
+    public Transaction(Integer accountId, String transactionType, BigDecimal amount) {
+        this(null, accountId, transactionType, amount);
+    }
+
+    public Integer getTransactionId() {
+        return transactionId;
+    }
+
+    public void setTransactionId(Integer transactionId) {
+        this.transactionId = transactionId;
+    }
+
+    public Integer getAccountId() {
+        return accountId;
+    }
+
+    public void setAccountId(Integer accountId) {
         this.accountId = accountId;
-        this.amount = amount;
-    }
-
-    public Transaction(int accountId, String transaction_type, double amount) {
-        this.accountId = accountId;
-        this.transactionType = transaction_type;
-        this.amount = amount;
-    }
-
-    public double getAmount() {
-        return amount;
-    }
-
-    public void setAmount(double amount) {
-        this.amount = amount;
     }
 
     public String getTransactionType() {
@@ -44,20 +63,16 @@ public class Transaction {
         this.transactionType = transactionType;
     }
 
-    public int getAccountId() {
-        return accountId;
+    public BigDecimal getAmount() {
+        return amount;
     }
 
-    public void setAccountId(int accountId) {
-        this.accountId = accountId;
+    public void setAmount(BigDecimal amount) {
+        this.amount = amount;
     }
 
-    public int getTransactionId() {
-        return transactionId;
-    }
-
-    public void setTransactionId(int transactionId) {
-        this.transactionId = transactionId;
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
     }
 
     @Override

@@ -90,7 +90,7 @@ class AccountControllerTest {
     @Test
     void getTransactionsReturnsList() throws Exception {
         when(transactionService.getTransactionsForAccount(3, USER_ID, "CUSTOMER"))
-                .thenReturn(List.of(new Transaction(11, 3, "DEPOSIT", 25.5)));
+                .thenReturn(List.of(new Transaction(11, 3, "DEPOSIT", new java.math.BigDecimal("25.5"))));
 
         mockMvc.perform(get("/accounts/3/transactions").session(customer()))
                 .andExpect(status().isOk())

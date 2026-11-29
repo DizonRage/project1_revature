@@ -1,31 +1,40 @@
 package org.example.entity;
 
-public class AccountOwner {
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.IdClass;
+import jakarta.persistence.Table;
 
-    private int accountId;
-    private int userId;
+@Entity
+@Table(name = "account_owners")
+@IdClass(AccountOwnerId.class)
+public class AccountOwner {
+    @Id
+    private Integer accountId;
+    @Id
+    private Integer userId;
 
     public AccountOwner() {
     }
 
-    public AccountOwner(int accountId, int userId) {
+    public AccountOwner(Integer accountId, Integer userId) {
         this.accountId = accountId;
         this.userId = userId;
     }
 
-    public int getAccountId() {
+    public Integer getAccountId() {
         return accountId;
     }
 
-    public void setAccountId(int accountId) {
+    public void setAccountId(Integer accountId) {
         this.accountId = accountId;
     }
 
-    public int getUserId() {
+    public Integer getUserId() {
         return userId;
     }
 
-    public void setUserId(int userId) {
+    public void setUserId(Integer userId) {
         this.userId = userId;
     }
 }

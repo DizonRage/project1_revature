@@ -37,6 +37,11 @@
             <artifactId>postgresql</artifactId>
             <scope>runtime</scope>
         </dependency>
+        <!-- BCrypt only; the security starter would lock down every endpoint. -->
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-crypto</artifactId>
+        </dependency>
         <!-- Includes JUnit Jupiter and Mockito (with the JUnit Jupiter extension). -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
