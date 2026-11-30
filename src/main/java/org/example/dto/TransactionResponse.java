@@ -15,6 +15,6 @@ public record TransactionResponse(
                 transaction.getTransactionId(),
                 transaction.getAccountId(),
                 transaction.getTransactionType(),
-                BigDecimal.valueOf(transaction.getAmount()));
+                transaction.getAmount());
     }
 }

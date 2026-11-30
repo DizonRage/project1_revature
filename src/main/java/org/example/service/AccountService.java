@@ -2,55 +2,82 @@ package org.example.service;
 
 import org.example.entity.Account;
 import org.example.entity.AccountOwner;
+import org.example.entity.Transaction;
+import org.example.entity.User;
 import org.example.exception.AccountClosedException;
 import org.example.exception.AccountNotFoundException;
+import org.example.exception.AlreadyOwnerException;
+import org.example.exception.ForbiddenException;
 import org.example.exception.InsufficientFundsException;
 import org.example.exception.InvalidAmountException;
 import org.example.exception.InvalidTransferException;
+import org.example.exception.UserNotFoundException;
+import org.example.repository.AccountOwnerRepository;
 import org.example.repository.AccountRepository;
+import org.example.repository.TransactionRepository;
+import org.example.repository.UserRepository;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.util.Comparator;
 import java.util.List;
 
 @Service
 public class AccountService {
 
+    private static final String CANCELLED = "CANCELLED";
+
     private final AccountRepository accountRepository;
+    private final AccountOwnerRepository ownerRepository;
+    private final TransactionRepository transactionRepository;
+    private final UserRepository userRepository;
 
-    public AccountService(AccountRepository accountRepository) {
+    public AccountService(AccountRepository accountRepository,
+                          AccountOwnerRepository ownerRepository,
+                          TransactionRepository transactionRepository,
+                          UserRepository userRepository) {
         this.accountRepository = accountRepository;
-    }
-
-    public Account deposit(Integer accountId, BigDecimal amount, Integer userId, String role) {
-        // TODO: ownership check (owner in account_owners OR role ADMIN), throw ForbiddenException
-        requirePositive(amount);
-        Account account = findAccount(accountId);
-        requireNotCancelled(account);
-        account.setBalance(account.getBalance().add(amount));
-        return accountRepository.save(account);
-    }
-
-    public Account withdraw(Integer accountId, BigDecimal amount, Integer userId, String role) {
-        // TODO: ownership check (owner in account_owners OR role ADMIN), throw ForbiddenException
-        requirePositive(amount);
-        Account account = findAccount(accountId);
-        requireNotCancelled(account);
-        requireSufficientFunds(account, amount);
-        account.setBalance(account.getBalance().subtract(amount));
-        return accountRepository.save(account);
+        this.ownerRepository = ownerRepository;
+        this.transactionRepository = transactionRepository;
+        this.userRepository = userRepository;
     }
 
     @Transactional
+    public Account deposit(Integer accountId, BigDecimal amount, Integer userId, String role) {
+        requirePositive(amount);
+        Account account = findAccount(accountId);
+        requireOwnerOrAdmin(accountId, userId, role);
+        requireNotCancelled(account);
+        account.setBalance(account.getBalance().add(amount));
+        Account saved = accountRepository.save(account);
+        recordTransaction(accountId, "DEPOSIT", amount);
+        return saved;
+    }
+
+    @Transactional
+    public Account withdraw(Integer accountId, BigDecimal amount, Integer userId, String role) {
+        requirePositive(amount);
+        Account account = findAccount(accountId);
+        requireOwnerOrAdmin(accountId, userId, role);
+        requireNotCancelled(account);
+        requireSufficientFunds(account, amount);
+        account.setBalance(account.getBalance().subtract(amount));
+        Account saved = accountRepository.save(account);
+        recordTransaction(accountId, "WITHDRAWAL", amount);
+        return saved;
+    }
+
+    /** Only the source account has to belong to the caller. */
+    @Transactional
     public Account transfer(Integer fromId, Integer toId, BigDecimal amount, Integer userId, String role) {
-        // TODO: ownership check (owner in account_owners OR role ADMIN), throw ForbiddenException
         if (fromId.equals(toId)) {
             throw new InvalidTransferException("Cannot transfer to the same account");
         }
         requirePositive(amount);
         Account from = findAccount(fromId);
+        requireOwnerOrAdmin(fromId, userId, role);
         Account to = findAccount(toId);
         requireNotCancelled(from);
         requireNotCancelled(to);
@@ -59,69 +86,58 @@ public class AccountService {
         to.setBalance(to.getBalance().add(amount));
         Account savedFrom = accountRepository.save(from);
         accountRepository.save(to);
+        recordTransaction(fromId, "TRANSFER_OUT", amount);
+        recordTransaction(toId, "TRANSFER_IN", amount);
         return savedFrom;
     }
 
     // Return the account to an owner (account_owners) or ADMIN; AccountNotFoundException, ForbiddenException. @Transactional: no.
     public Account getAccount(Integer accountId, Integer userId, String role) {
-        throw new UnsupportedOperationException("TODO: implement");
+        Account account = findAccount(accountId);
+        requireOwnerOrAdmin(accountId, userId, role);
+        return account;
     }
 
     // Owner or ADMIN adds the named user to an open account; AccountNotFoundException, ForbiddenException, AccountClosedException, UserNotFoundException, AlreadyOwnerException. @Transactional: yes.
+    @Transactional
     public AccountOwner addOwner(Integer accountId, String username, Integer userId, String role) {
-        throw new UnsupportedOperationException("TODO: implement");
+        Account account = findAccount(accountId);
+        requireOwnerOrAdmin(accountId, userId, role);
+        requireNotCancelled(account);
+        User newOwner = userRepository.findByUsername(username)
+                .orElseThrow(() -> new UserNotFoundException("User " + username + " not found"));
+        if (ownerRepository.existsByAccountIdAndUserId(accountId, newOwner.getId())) {
+            throw new AlreadyOwnerException("User " + username + " already owns account " + accountId);
+        }
+        return ownerRepository.save(new AccountOwner(accountId, newOwner.getId()));
     }
 
     // Return every account userId owns via account_owners, including cancelled ones; no exceptions. @Transactional: no.
     public List<Account> getAccountsForUser(Integer userId) {
-        throw new UnsupportedOperationException("TODO: implement");
+        List<Integer> accountIds = ownerRepository.findByUserId(userId).stream()
+                .map(AccountOwner::getAccountId)
+                .toList();
+        return accountRepository.findAllById(accountIds).stream()
+                .sorted(Comparator.comparing(Account::getAccountId))
+                .toList();
     }
 
     // Admin listing: all accounts when status is null or blank, otherwise only that status; no exceptions. @Transactional: no.
     public List<Account> getAccounts(String status) {
-        throw new UnsupportedOperationException("TODO: implement");
+        if (status == null || status.isBlank()) {
+            return accountRepository.findAll(Sort.by("accountId"));
+        }
+        return accountRepository.findByStatus(status);
     }
 
     // Soft delete: set status to CANCELLED and never delete the row; AccountNotFoundException, AccountClosedException if already cancelled. @Transactional: yes.
+    @Transactional
     public Account updateAccountStatus(Integer accountId, String status) {
-        throw new UnsupportedOperationException("TODO: implement");
-    }
-
-    public int addAccount(Account account, int applicationId) {
-        account.setApplicationId(applicationId);
-        return accountRepository.save(account).getAccountId();
-    }
-
-    public Account getAccountById(int id) {
-        return accountRepository.findById(id).orElse(null);
-    }
-
-    public Account getAccountByNumber(String number) {
-        return accountRepository.findByAccountNumber(number).orElse(null);
-    }
-
-    public List<Account> getAllAccounts() {
-        return accountRepository.findAll(Sort.by("accountId"));
-    }
-
-    // Copies fields onto the stored row so that its status is preserved.
-    public boolean updateAccount(Account account, int id) {
-        return accountRepository.findById(id).map(existing -> {
-            existing.setApplicationId(account.getApplicationId());
-            existing.setAccountNumber(account.getAccountNumber());
-            existing.setAccountType(account.getAccountType());
-            existing.setBalance(account.getBalance());
-            accountRepository.save(existing);
-            return true;
-        }).orElse(false);
-    }
-
-    public boolean removeAccount(int id) {
-        if (accountRepository.existsById(id)) {
-            accountRepository.deleteById(id);
-            return true;
-        }
-        return false;
+        Account account = findAccount(accountId);
+        requireNotCancelled(account);
+        // The request DTO only admits CANCELLED, so there is no other transition.
+        account.setStatus(CANCELLED);
+        return accountRepository.save(account);
     }
 
     private void requirePositive(BigDecimal amount) {
@@ -135,8 +151,14 @@ public class AccountService {
                 .orElseThrow(() -> new AccountNotFoundException("Account " + accountId + " not found"));
     }
 
+    private void requireOwnerOrAdmin(Integer accountId, Integer userId, String role) {
+        if (!"ADMIN".equals(role) && !ownerRepository.existsByAccountIdAndUserId(accountId, userId)) {
+            throw new ForbiddenException("You do not own account " + accountId);
+        }
+    }
+
     private void requireNotCancelled(Account account) {
-        if ("CANCELLED".equals(account.getStatus())) {
+        if (CANCELLED.equals(account.getStatus())) {
             throw new AccountClosedException("Account " + account.getAccountId() + " is closed");
         }
     }
@@ -145,5 +167,9 @@ public class AccountService {
         if (account.getBalance().compareTo(amount) < 0) {
             throw new InsufficientFundsException("Insufficient funds in account " + account.getAccountId());
         }
+    }
+
+    private void recordTransaction(Integer accountId, String type, BigDecimal amount) {
+        transactionRepository.save(new Transaction(accountId, type, amount));
     }
 }

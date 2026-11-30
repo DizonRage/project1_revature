@@ -1,18 +1,31 @@
 package org.example.entity;
 
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
+@Entity
+@Table(name = "users")
 public class User {
-    private int userId;
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Integer userId;
+    @Column(unique = true, nullable = false)
     private String username;
+    /** BCrypt hash, never the raw password. */
     private String pass;
     private String firstName;
     private String lastName;
     private String email;
-    private String role;
+    private String role = "CUSTOMER";
 
     public User() {
     }
 
-    public User(int userId, String username, String pass, String firstName, String lastName, String email, String role) {
+    public User(Integer userId, String username, String pass, String firstName, String lastName, String email, String role) {
         this.userId = userId;
         this.username = username;
         this.pass = pass;
@@ -23,44 +36,15 @@ public class User {
     }
 
     public User(String username, String pass, String firstName, String lastName, String email, String role) {
-        this.username = username;
-        this.pass = pass;
-        this.firstName = firstName;
-        this.lastName = lastName;
-        this.email = email;
-        this.role = role;
+        this(null, username, pass, firstName, lastName, email, role);
     }
 
-    public String getRole() {
-        return role;
+    public Integer getId() {
+        return userId;
     }
 
-    public void setRole(String role) {
-        this.role = role;
-    }
-
-    public String getEmail() {
-        return email;
-    }
-
-    public void setEmail(String email) {
-        this.email = email;
-    }
-
-    public String getLastName() {
-        return lastName;
-    }
-
-    public void setLastName(String lastName) {
-        this.lastName = lastName;
-    }
-
-    public String getFirstName() {
-        return firstName;
-    }
-
-    public void setFirstName(String firstName) {
-        this.firstName = firstName;
+    public void setId(Integer userId) {
+        this.userId = userId;
     }
 
     public String getUsername() {
@@ -79,28 +63,45 @@ public class User {
         this.pass = pass;
     }
 
-    public int getId() {
-        return userId;
+    public String getFirstName() {
+        return firstName;
     }
 
-    public void setId(int userId ) {
-        this.userId = userId;
+    public void setFirstName(String firstName) {
+        this.firstName = firstName;
+    }
+
+    public String getLastName() {
+        return lastName;
+    }
+
+    public void setLastName(String lastName) {
+        this.lastName = lastName;
+    }
+
+    public String getEmail() {
+        return email;
+    }
+
+    public void setEmail(String email) {
+        this.email = email;
+    }
+
+    public String getRole() {
+        return role;
+    }
+
+    public void setRole(String role) {
+        this.role = role;
     }
 
     @Override
     public String toString() {
-        return  "User ID: " + userId +
+        return "User ID: " + userId +
                 "\nUsername: " + username +
-                "\nPassword: " + pass +
                 "\nFirst Name: " + firstName +
                 "\nLast Name: " + lastName +
                 "\nEmail: " + email +
                 "\nRole:" + role + "\n";
-    }
-
-    public String toStringCustomer(){
-        return "First Name: " + firstName +
-                "\nLast Name: " + lastName +
-                "\nEmail: " + email + "\n";
     }
 }

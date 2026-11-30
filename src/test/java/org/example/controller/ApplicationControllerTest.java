@@ -35,7 +35,7 @@ class ApplicationControllerTest {
     AccountApplicationService applicationService;
 
     private static AccountApplication pending() {
-        return new AccountApplication(5, USER_ID, 0, "SAVINGS", "PENDING");
+        return new AccountApplication(5, USER_ID, null, "SAVINGS", "PENDING");
     }
 
     @Test

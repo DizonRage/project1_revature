@@ -20,6 +20,7 @@ import static org.example.controller.ControllerTestSupport.json;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -81,6 +82,36 @@ class AuthControllerTest {
         expectError(mockMvc.perform(json(post("/auth/register"), body)),
                 400, "email must be a well-formed email address");
         verifyNoInteractions(userService);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"username, 100", "password, 72", "firstName, 20", "lastName, 20", "email, 50"})
+    void registerRejectsOversizedField(String field, int max) throws Exception {
+        String body = registerBodyWith(field, valueOfLength(field, max + 1));
+
+        expectError(mockMvc.perform(json(post("/auth/register"), body)),
+                400, field + " size must be between 0 and " + max);
+        verifyNoInteractions(userService);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"username, 100", "password, 72", "firstName, 20", "lastName, 20", "email, 50"})
+    void registerAcceptsFieldAtMaximumLength(String field, int max) throws Exception {
+        when(userService.register(anyString(), anyString(), anyString(), anyString(), anyString()))
+                .thenReturn(user());
+
+        mockMvc.perform(json(post("/auth/register"), registerBodyWith(field, valueOfLength(field, max))))
+                .andExpect(status().isCreated());
+    }
+
+    /** A value of exactly the given length that passes every other constraint on the field. */
+    private static String valueOfLength(String field, int length) {
+        String suffix = field.equals("email") ? "@example.com" : "";
+        return "a".repeat(length - suffix.length()) + suffix;
+    }
+
+    private static String registerBodyWith(String field, String value) {
+        return REGISTER.replaceFirst("\"" + field + "\":\"[^\"]*\"", "\"" + field + "\":\"" + value + "\"");
     }
 
     @Test

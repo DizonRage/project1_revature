@@ -1,17 +1,27 @@
 package org.example.entity;
 
-public class AccountApplication {
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 
-    private int applicationId;
-    private int applicantId;
-    private int approverId;
+@Entity
+@Table(name = "account_applications")
+public class AccountApplication {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Integer applicationId;
+    private Integer applicantId;
+    /** Null until an admin decides the application. */
+    private Integer approverId;
     private String accountType;
-    private String status;
+    private String status = "PENDING";
 
     public AccountApplication() {
     }
 
-    public AccountApplication(int applicationId, int applicantId, int approverId, String accountType, String status) {
+    public AccountApplication(Integer applicationId, Integer applicantId, Integer approverId, String accountType, String status) {
         this.applicationId = applicationId;
         this.applicantId = applicantId;
         this.approverId = approverId;
@@ -19,24 +29,33 @@ public class AccountApplication {
         this.status = status;
     }
 
-    public AccountApplication(int applicantId, String accountType) {
+    public AccountApplication(Integer applicantId, String accountType) {
         this.applicantId = applicantId;
         this.accountType = accountType;
     }
 
-    public AccountApplication(int applicantId, int approverId, String accountType, String status) {
+    public Integer getApplicationId() {
+        return applicationId;
+    }
+
+    public void setApplicationId(Integer applicationId) {
+        this.applicationId = applicationId;
+    }
+
+    public Integer getApplicantId() {
+        return applicantId;
+    }
+
+    public void setApplicantId(Integer applicantId) {
         this.applicantId = applicantId;
+    }
+
+    public Integer getApproverId() {
+        return approverId;
+    }
+
+    public void setApproverId(Integer approverId) {
         this.approverId = approverId;
-        this.accountType = accountType;
-        this.status = status;
-    }
-
-    public String getStatus() {
-        return status;
-    }
-
-    public void setStatus(String status) {
-        this.status = status;
     }
 
     public String getAccountType() {
@@ -47,28 +66,12 @@ public class AccountApplication {
         this.accountType = accountType;
     }
 
-    public int getApproverId() {
-        return approverId;
+    public String getStatus() {
+        return status;
     }
 
-    public void setApproverId(int approverId) {
-        this.approverId = approverId;
-    }
-
-    public int getApplicantId() {
-        return applicantId;
-    }
-
-    public void setApplicantId(int applicantId) {
-        this.applicantId = applicantId;
-    }
-
-    public int getApplicationId() {
-        return applicationId;
-    }
-
-    public void setApplicationId(int applicationId) {
-        this.applicationId = applicationId;
+    public void setStatus(String status) {
+        this.status = status;
     }
 
     @Override
